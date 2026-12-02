@@ -170,11 +170,34 @@ let
     else
       base) (manifest.secrets or { });
 
-  # Roles named by a role secret, for the assertion below.  A manifest entry
-  # pointing at a role this host does not hold is worth failing evaluation
-  # over: at runtime it is a decrypt unit that can never succeed.
+  # Named keytabs (`[keytabs.<name>]`), which `aegis build keytabs` writes
+  # for a keytab declared in a realm's realm.toml: an explicit principal
+  # list such as a service's client identity, as opposed to the host's own
+  # `[keytab]`. The entry has exactly the shape of a `[secrets]` one --
+  # source, target, owner, mode, and `role` when it arrives as one shared
+  # copy through a role -- so it is handled the same way, under its own
+  # prefix: `keytab-<name>` in `manifest.targets`, decrypted by
+  # `aegis-keytab-<name>.service`.
+  namedKeytabEntries = mapAttrsToList (name: entry:
+    let
+      base = normaliseEntry {
+        name = "keytab-${name}";
+        kind = "plain";
+        inherit entry;
+        defaultTarget = "/run/aegis/keytabs/${name}";
+      };
+    in if (entry.role or null) != null then
+      roleSecretEntry entry.role base
+    else
+      base) (manifest.keytabs or { });
+
+  # Roles named by a role secret or role keytab, for the assertion below. A
+  # manifest entry pointing at a role this host does not hold is worth
+  # failing evaluation over: at runtime it is a decrypt unit that can never
+  # succeed.
   roleSecretRoles = unique (filter (r: r != null)
-    (mapAttrsToList (_: entry: entry.role or null) (manifest.secrets or { })));
+    (mapAttrsToList (_: entry: entry.role or null)
+      ((manifest.secrets or { }) // (manifest.keytabs or { }))));
 
   manifestRoles = manifest.roles or [ ];
 
@@ -248,7 +271,7 @@ let
   }) cfg.secrets;
 
   allEntries = sshEntries ++ keytabEntries ++ nexusEntries ++ extraEntries
-    ++ roleEntries ++ manualEntries;
+    ++ namedKeytabEntries ++ roleEntries ++ manualEntries;
 
   # Everything that ends in a chown, for ownership validation.
   ownedEntries = allEntries ++ userOwnerEntries;

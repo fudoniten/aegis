@@ -134,7 +134,9 @@ Core module. Reads the manifest and generates a decryption unit per secret.
 Read-only outputs, for referring to secrets elsewhere in your config:
 
 - `aegis.secrets.manifest.loaded` — whether a manifest was found
-- `aegis.secrets.manifest.targets` — attrset of secret name to decrypted path
+- `aegis.secrets.manifest.targets` — attrset of secret name to decrypted path:
+  `secret-<name>` for `[secrets]`, `keytab-<name>` for named keytabs
+  (`[keytabs]`), `keytab` for the host's own keytab
 - `aegis.secrets.manifest.sshHostKeys` — resolved SSH key paths and types
 - `aegis.secrets.manifest.nexusKeyFormat` — `"hmac"`, `"ed25519"`, or `null` if
   this host has no `[nexus-key]` entry; only the private key is represented
@@ -244,6 +246,7 @@ Defaults put most things under `/run/aegis/`:
   keytab             # Kerberos keytab
   nexus-key          # Nexus DDNS key
   secrets/<name>     # Custom secrets, host-encrypted or role-encrypted
+  keytabs/<name>     # Named keytabs ([keytabs] in the manifest)
   roles/
     kdc              # Role key (decrypted in phase 1, used in phase 2)
   users/
